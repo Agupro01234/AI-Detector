@@ -1,4 +1,5 @@
- detector import analyze_essay
+import streamlit as st
+detector import analyze_essay
 
 st.set_page_config(
     page_title="AI Essay Detector",
