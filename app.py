@@ -1,4 +1,6 @@
+
 import streamlit as st
+from detector import analyze_essay
 
 st.set_page_config(
     page_title="AI Essay Detector",
@@ -20,6 +22,13 @@ if st.button("Analyze Essay", type="primary"):
         st.error("Please enter at least 50 words.")
 
     else:
-        st.warning(
-            "The machine-learning model has not been connected yet."
-        )
+        try:
+            result = analyze_essay(essay)
+
+            st.subheader("Results")
+
+            st.metric("AI likelihood", f"{result['ai']}%")
+            st.metric("Human likelihood", f"{result['human']}%")
+
+        except Exception as error:
+            st.error(f"Error: {error}")
