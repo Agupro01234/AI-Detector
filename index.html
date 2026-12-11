@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI Essay Detector - Original Website</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>AI Essay Detector</h1>
+
+        <p class="subtitle">
+            Discover writing patterns in your essay.
+        </p>
+
+        <textarea id="essay"
+            placeholder="Paste your essay here..."></textarea>
+
+        <div class="word-counter" id="wordCounter">
+            0 words
+        </div>
+
+        <button onclick="detectAI()">
+            Analyze Essay
+        </button>
+
+        <div id="result"></div>
+
+        <p class="disclaimer">
+            This tool provides experimental writing-pattern estimates.
+            It cannot prove whether an essay was written by AI or a human.
+        </p>
+
+    </div>
+
+    <script>
+
+        const essayBox = document.getElementById("essay");
+
+        essayBox.addEventListener("input", function() {
+            const words = essayBox.value.trim().split(/\s+/).filter(Boolean);
+
+            document.getElementById("wordCounter").innerText =
+                words.length + " words";
+        });
+
+        async function detectAI() {
+
+            const essay = essayBox.value;
+            const result = document.getElementById("result");
+
+            result.innerHTML = "Analyzing essay...";
+
+            try {
+
+                const response = await fetch("/detect", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ essay: essay })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    result.innerHTML = data.error;
+                    return;
+                }
+
+                result.innerHTML = `
+                    <h2>Analysis Results</h2>
+                    <h3>AI-pattern estimate: ${data.ai_probability}%</h3>
+                    <h3>Other-pattern estimate: ${data.human_probability}%</h3>
+                    <p>Word count: ${data.word_count}</p>
+                    <p>Sentence count: ${data.sentence_count}</p>
+                    <p>${data.notice}</p>
+                `;
+
+            } catch (error) {
+
+                result.innerHTML =
+                    "Unable to connect to the server. Please try again.";
+
+            }
+        }
+
+    </script>
+
+</body>
+</html>
