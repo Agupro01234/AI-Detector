@@ -1,5 +1,5 @@
 import streamlit as st
-detector import analyze_essay
+from detector import analyze_essay
 
 st.set_page_config(
     page_title="AI Essay Detector",
@@ -22,22 +22,20 @@ essay = st.text_area(
 )
 
 if st.button("Analyze Essay", type="primary"):
-
     if len(essay.split()) < 50:
         st.warning("Please enter at least 50 words.")
-
     else:
         with st.spinner("Analyzing your essay..."):
             try:
                 result = analyze_essay(essay)
-
                 st.success("Analysis complete!")
-
                 st.subheader("Results")
 
                 if isinstance(result, dict):
                     for key, value in result.items():
-                        st.write(f"**{key.replace('_', ' ').title()}:** {value}")
+                        st.write(
+                            f"**{key.replace('_', ' ').title()}:** {value}"
+                        )
                 else:
                     st.write(result)
 
