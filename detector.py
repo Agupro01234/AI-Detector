@@ -1,38 +1,63 @@
+import csv
+import os
+import joblib
 
-import re
-import numpy as np
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+
+
+DATA_FILE = "essays.csv"
+MODEL_FILE = "essay_model.pkl"
+
+
+def train_model():
+    texts = []
+    labels = []
+
+    with open(DATA_FILE, "r", encoding="utf-8") as file:
+        reader = csv.DictReader(file)
+
+        for row in reader:
+            texts.append(row["text"])
+            labels.append(row["label"].strip().lower())
+
+    if len(set(labels)) < 2:
+        raise ValueError("The dataset needs both human and ai examples.")
+
+    model = Pipeline([
+        ("tfidf", TfidfVectorizer(
+            lowercase=True,
+            ngram_range=(1, 2),
+            sublinear_tf=True
+        )),
+        ("classifier", LogisticRegression(
+            max_iter=1000,
+            class_weight="balanced"
+        ))
+    ])
+
+    model.fit(texts, labels)
+    joblib.dump(model, MODEL_FILE)
+
+    return model
+
 
 def analyze_essay(text):
+    if not os.path.exists(MODEL_FILE):
+        model = train_model()
+    else:
+        model = joblib.load(MODEL_FILE)
 
-    sentences = re.split(r'[.!?]+', text)
-    sentences = [s.strip() for s in sentences if s.strip()]
+    probabilities = model.predict_proba([text])[0]
+    classes = model.classes_
 
-    words = re.findall(r'\b[a-zA-Z]+\b', text.lower())
+    results = dict(zip(classes, probabilities))
 
-    if len(words) < 20 or not sentences:
-        return {
-            "error": "Please enter at least 50 words."
-        }
-
-    sentence_lengths = [len(s.split()) for s in sentences]
-
-    avg_sentence_length = float(np.mean(sentence_lengths))
-    sentence_variation = float(np.std(sentence_lengths))
-
-    unique_words = len(set(words))
-    vocabulary_diversity = unique_words / len(words)
+    ai_probability = float(results.get("ai", 0))
+    human_probability = float(results.get("human", 0))
 
     return {
-        "word_count": len(words),
-        "sentence_count": len(sentences),
-        "average_sentence_length": round(avg_sentence_length, 2),
-        "sentence_variation": round(sentence_variation, 2),
-        "vocabulary_diversity": round(
-            vocabulary_diversity * 100, 2
-        ),
-        "analysis_note": (
-            "These measurements describe writing patterns. "
-            "They cannot reliably determine whether AI or a human "
-            "wrote the essay."
-        )
+        "ai": round(ai_probability * 100, 2),
+        "human": round(human_probability * 100, 2)
     }
